@@ -12,6 +12,7 @@ import os
 import sys
 from pathlib import Path
 
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 for p in (str(REPO_ROOT), str(HERE)):
@@ -43,7 +44,9 @@ async def main() -> int:
         async def die(*args, **kwargs):
             os._exit(9)
 
-        engine.durable_act = die  # die right after think() committed the assistant message
+        engine.durable_act = (
+            die  # die right after think() committed the assistant message
+        )
 
     await engine.run_step(store, run_id, make_agent)
     return 0

@@ -1,14 +1,20 @@
 import json
 
 import pytest
-
-from app.runtime import actions, store as st
+from app.runtime import actions
+from app.runtime import store as st
 from app.runtime.daemon import run_daemon
 from app.runtime.engine import run_step
 from app.runtime.policy import Policy
 from app.runtime.store import RunStore
-
-from fakes import AppendLogTool, AskHumanTool, ScriptedLLM, call, make_factory, tool_reply
+from fakes import (
+    AppendLogTool,
+    AskHumanTool,
+    ScriptedLLM,
+    call,
+    make_factory,
+    tool_reply,
+)
 
 
 @pytest.fixture()
@@ -54,7 +60,9 @@ async def test_ask_policy_waits_then_executes_once(env):
     assert store.get_run(run_id)["status"] == st.FINISHED
     assert _lines(tool_log) == ["A", "B"]  # each tool executed exactly once
     assert executed == 2  # resume act after the last OK + the final think
-    assert len(llm.calls) == 2  # first think + final think; waits never re-asked the LLM
+    assert (
+        len(llm.calls) == 2
+    )  # first think + final think; waits never re-asked the LLM
 
 
 @pytest.mark.asyncio

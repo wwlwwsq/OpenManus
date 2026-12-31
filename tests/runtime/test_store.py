@@ -36,7 +36,9 @@ def test_append_message_dedupes_tool_replies(tmp_path):
     assert store.append_message(run_id, Message.user_message("hi")) == 1
     tool = Message.tool_message(content="result", name="append_log", tool_call_id="c1")
     assert store.append_message(run_id, tool) == 2
-    assert store.append_message(run_id, tool) is None  # replay of the same call is a no-op
+    assert (
+        store.append_message(run_id, tool) is None
+    )  # replay of the same call is a no-op
 
     rows = store.list_steps(run_id)
     assert [r["seq"] for r in rows] == [1, 2]

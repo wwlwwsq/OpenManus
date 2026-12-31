@@ -30,7 +30,9 @@ def render_trace(store: RunStore, run_id: str) -> str:
     out.append(f"- steps: {run['step_count']}/{run['max_steps']}")
     budget = "" if run["token_budget"] is None else f"/{run['token_budget']}"
     out.append(f"- tokens: {run['tokens_used']}{budget}")
-    out.append(f"- created: {_ts(run['created_at'])}  updated: {_ts(run['updated_at'])}")
+    out.append(
+        f"- created: {_ts(run['created_at'])}  updated: {_ts(run['updated_at'])}"
+    )
     out.append("")
 
     out.append("## Messages")
@@ -72,6 +74,8 @@ def render_trace(store: RunStore, run_id: str) -> str:
 
     out.append("## Events")
     for e in store.list_events(run_id):
-        out.append(f"- {_ts(e['created_at'])} `{e['type']}` {_cut(e['payload'] or '', 140)}")
+        out.append(
+            f"- {_ts(e['created_at'])} `{e['type']}` {_cut(e['payload'] or '', 140)}"
+        )
     out.append("")
     return "\n".join(out)

@@ -22,6 +22,7 @@ from app.runtime.policy import Policy
 from app.runtime.store import RunStore
 from app.schema import AgentState, Memory, Message, ToolCall
 
+
 # OpenManus caps Memory at 100 messages and drops the oldest in add_message()
 # (app/schema.py:175-181). The runtime keeps history in SQLite and rebuilds memory
 # for each step, so the in-memory cap is widened; compaction manages the size.
@@ -89,11 +90,7 @@ def find_inflight_act(messages: List[Message]) -> Optional[Tuple[int, List[ToolC
         if _role(msg) != "assistant" or not msg.tool_calls:
             continue
         wanted = {c.id for c in msg.tool_calls}
-        answered = {
-            m.tool_call_id
-            for m in messages[index + 1 :]
-            if _role(m) == "tool"
-        }
+        answered = {m.tool_call_id for m in messages[index + 1 :] if _role(m) == "tool"}
         if wanted.issubset(answered):
             return None
         return index, list(msg.tool_calls)
@@ -324,9 +321,7 @@ async def _run_act(
         await durable_act(agent, store, run_id, policy)
     except StepInterrupted as interrupted:
         status = (
-            st.WAITING_APPROVAL
-            if interrupted.kind == "approval"
-            else st.WAITING_INPUT
+            st.WAITING_APPROVAL if interrupted.kind == "approval" else st.WAITING_INPUT
         )
         store.set_phase(run_id, None)
         store.set_status(run_id, status)
@@ -374,9 +369,7 @@ def maybe_compact(
     compacted = compact_messages(messages, compaction)
     if len(compacted) >= len(messages):
         return None
-    cp_id = store.add_checkpoint(
-        run_id, last_seq, [m.model_dump() for m in compacted]
-    )
+    cp_id = store.add_checkpoint(run_id, last_seq, [m.model_dump() for m in compacted])
     store.add_event(
         run_id,
         "compacted",

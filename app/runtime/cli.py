@@ -33,6 +33,7 @@ from app.runtime.daemon import run_daemon
 from app.runtime.policy import load_policy
 from app.runtime.store import RunStore
 
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DB = REPO_ROOT / "workspace" / "runtime" / "runs.db"
 
@@ -75,12 +76,20 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--max-steps", type=int, default=20)
     p.add_argument("--token-budget", type=int, default=None)
     when = p.add_mutually_exclusive_group()
-    when.add_argument("--at", default=None, help='start no earlier than e.g. "2027-01-01 09:00"')
-    when.add_argument("--in", dest="ins", type=float, default=None, help="start after N seconds")
+    when.add_argument(
+        "--at", default=None, help='start no earlier than e.g. "2027-01-01 09:00"'
+    )
+    when.add_argument(
+        "--in", dest="ins", type=float, default=None, help="start after N seconds"
+    )
 
     p = sub.add_parser("daemon", help="run queued steps in a loop")
-    p.add_argument("--poll", type=float, default=1.0, help="max seconds to sleep when idle")
-    p.add_argument("--once", action="store_true", help="run at most one step, then exit")
+    p.add_argument(
+        "--poll", type=float, default=1.0, help="max seconds to sleep when idle"
+    )
+    p.add_argument(
+        "--once", action="store_true", help="run at most one step, then exit"
+    )
 
     sub.add_parser("list", help="list runs")
 
@@ -106,8 +115,14 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("resume", help="unblock a paused_interrupted run")
     p.add_argument("run_id")
     mode = p.add_mutually_exclusive_group(required=True)
-    mode.add_argument("--retry-pending", action="store_true", help="run the unknown tool again")
-    mode.add_argument("--skip-pending", action="store_true", help="feed back 'outcome unknown' and continue")
+    mode.add_argument(
+        "--retry-pending", action="store_true", help="run the unknown tool again"
+    )
+    mode.add_argument(
+        "--skip-pending",
+        action="store_true",
+        help="feed back 'outcome unknown' and continue",
+    )
 
     p = sub.add_parser("trace", help="render a Markdown timeline")
     p.add_argument("run_id")

@@ -4,13 +4,13 @@ import sys
 from pathlib import Path
 
 import pytest
-
-from app.runtime import actions, store as st
+from app.runtime import actions
+from app.runtime import store as st
 from app.runtime.daemon import run_daemon
 from app.runtime.engine import run_step
 from app.runtime.store import RunStore
-
 from fakes import AppendLogTool, ScriptedLLM, call, make_factory, tool_reply
+
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CHILD = Path(__file__).resolve().parent / "_child.py"
@@ -39,7 +39,11 @@ def _run_child(db_path, run_id, mode, log_path):
 
 
 def _lines(path):
-    return Path(path).read_text(encoding="utf-8").splitlines() if Path(path).exists() else []
+    return (
+        Path(path).read_text(encoding="utf-8").splitlines()
+        if Path(path).exists()
+        else []
+    )
 
 
 @pytest.mark.asyncio

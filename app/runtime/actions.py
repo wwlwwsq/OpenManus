@@ -80,9 +80,7 @@ def approve(
                 (st.ATTEMPT_APPROVED, run_id, call_id),
             )
         else:
-            text = f"[审批拒绝] 用户拒绝了工具 {name} 的调用" + (
-                f"：{reason}" if reason else ""
-            )
+            text = f"[审批拒绝] 用户拒绝了工具 {name} 的调用" + (f"：{reason}" if reason else "")
             conn.execute(
                 "UPDATE waits SET status='resolved', resolution='denied', resolved_at=? WHERE id=?",
                 (now, wait_id),
@@ -190,7 +188,12 @@ def send(store: RunStore, run_id: str, text: str) -> None:
     if run is None:
         raise ActionError(f"unknown run: {run_id}")
     status = run["status"]
-    if status in (st.RUNNING, st.WAITING_APPROVAL, st.WAITING_INPUT, st.PAUSED_INTERRUPTED):
+    if status in (
+        st.RUNNING,
+        st.WAITING_APPROVAL,
+        st.WAITING_INPUT,
+        st.PAUSED_INTERRUPTED,
+    ):
         raise ActionError(
             f"run {run_id} is {status}; resolve its pending wait first, then send"
         )

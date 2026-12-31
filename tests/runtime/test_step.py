@@ -1,12 +1,10 @@
 import json
 
 import pytest
-
 from app.runtime import store as st
 from app.runtime.daemon import run_daemon
 from app.runtime.engine import run_step
 from app.runtime.store import RunStore
-
 from fakes import AppendLogTool, ScriptedLLM, call, make_factory, tool_count, tool_reply
 
 
@@ -44,7 +42,9 @@ async def test_one_step_persists_messages_and_tool_attempt(env):
 
     run = store.get_run(run_id)
     assert run["step_count"] == 1
-    assert run["tokens_used"] == 120  # ScriptedLLM: 100 prompt + 20 completion per think
+    assert (
+        run["tokens_used"] == 120
+    )  # ScriptedLLM: 100 prompt + 20 completion per think
     assert run["phase"] is None
     assert _lines(tool_log) == ["A"]
 
@@ -55,7 +55,9 @@ async def test_next_step_prompt_injection_is_persisted(env):
     run_id = store.create_run("say hello", max_steps=5)
     llm = ScriptedLLM(tool_reply([[call("A", "c1")]]))
 
-    await run_step(store, run_id, make_factory(llm, tool, next_step_prompt="Next step."))
+    await run_step(
+        store, run_id, make_factory(llm, tool, next_step_prompt="Next step.")
+    )
 
     steps = store.list_steps(run_id)
     assert [s["role"] for s in steps] == ["user", "user", "assistant", "tool"]

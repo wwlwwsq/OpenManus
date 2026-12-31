@@ -21,13 +21,15 @@ from typing import Optional
 
 from app.agent.toolcall import ToolCallAgent
 from app.llm import LLM
-from app.runtime import actions, store as st
+from app.runtime import actions
+from app.runtime import store as st
 from app.runtime.daemon import run_daemon
 from app.runtime.store import RunStore
 from app.runtime.trace import render_trace
 from app.schema import ToolCall
 from app.tool.base import BaseTool, ToolResult
 from app.tool.tool_collection import ToolCollection
+
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DB = REPO_ROOT / "workspace" / "runtime" / "demo.db"
@@ -73,9 +75,7 @@ class ScriptedLLM(LLM):
                 },
             )
             return SimpleNamespace(content="", tool_calls=[call])
-        return SimpleNamespace(
-            content="已完成：demo 记录已写入 notes 文件。", tool_calls=None
-        )
+        return SimpleNamespace(content="已完成：demo 记录已写入 notes 文件。", tool_calls=None)
 
 
 class DemoPythonExecute(BaseTool):
@@ -105,9 +105,7 @@ class DemoAgent(ToolCallAgent):
 
 def make_factory(llm, tool):
     def make_agent(run, memory):
-        return DemoAgent(
-            llm=llm, memory=memory, available_tools=ToolCollection(tool)
-        )
+        return DemoAgent(llm=llm, memory=memory, available_tools=ToolCollection(tool))
 
     return make_agent
 

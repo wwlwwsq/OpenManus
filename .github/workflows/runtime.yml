@@ -5,13 +5,19 @@ on:
     paths:
       - "app/runtime/**"
       - "tests/runtime/**"
+      - "app/agent/**"
+      - "app/config.py"
       - "config/runtime.example.toml"
+      - "config/config.example.toml"
       - ".github/workflows/runtime.yml"
   pull_request:
     paths:
       - "app/runtime/**"
       - "tests/runtime/**"
+      - "app/agent/**"
+      - "app/config.py"
       - "config/runtime.example.toml"
+      - "config/config.example.toml"
       - ".github/workflows/runtime.yml"
 
 permissions:

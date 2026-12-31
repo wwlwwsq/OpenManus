@@ -53,7 +53,9 @@ async def run_daemon(
             status = await run_step(
                 store, run_id, make_agent, policy=policy, compaction=compaction
             )
-        except Exception as exc:  # engine/store bug: park the run, keep the daemon alive
+        except (
+            Exception
+        ) as exc:  # engine/store bug: park the run, keep the daemon alive
             logger.exception(f"[runtime] run {run_id}: step crashed: {exc!r}")
             store.add_event(run_id, "engine_error", {"error": repr(exc)})
             store.set_status(run_id, FAILED)

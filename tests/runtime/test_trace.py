@@ -1,9 +1,7 @@
 import pytest
-
 from app.runtime.daemon import run_daemon
 from app.runtime.store import RunStore
 from app.runtime.trace import render_trace
-
 from fakes import AppendLogTool, ScriptedLLM, call, make_factory, tool_reply
 
 
@@ -11,9 +9,7 @@ from fakes import AppendLogTool, ScriptedLLM, call, make_factory, tool_reply
 async def test_render_trace_contains_timeline(tmp_path):
     store = RunStore(tmp_path / "runs.db")
     run_id = store.create_run("trace me", max_steps=5)
-    llm = ScriptedLLM(
-        tool_reply([[call("A", "c1")]], final_text="all done")
-    )
+    llm = ScriptedLLM(tool_reply([[call("A", "c1")]], final_text="all done"))
     tool = AppendLogTool(log_path=str(tmp_path / "tool.log"))
 
     await run_daemon(store, make_factory(llm, tool), max_steps=10)

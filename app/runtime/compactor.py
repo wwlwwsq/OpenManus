@@ -80,7 +80,9 @@ def _summarize(elided: List[Message]) -> str:
     )
 
 
-def compact_messages(messages: List[Message], policy: CompactionPolicy) -> List[Message]:
+def compact_messages(
+    messages: List[Message], policy: CompactionPolicy
+) -> List[Message]:
     """Return a shorter message list: goal + one system summary + recent tail."""
     keep = max(1, policy.keep_last_messages)
     if len(messages) <= keep + 2:

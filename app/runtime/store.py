@@ -16,6 +16,7 @@ from typing import Any, Iterator, List, Optional, Tuple
 
 from app.schema import Message
 
+
 # runs.status
 QUEUED = "queued"
 RUNNING = "running"
@@ -266,7 +267,9 @@ class RunStore:
         Tool messages are deduplicated by tool_call_id: a replayed tool call (whose
         attempt was already done before a crash) must not add its reply twice.
         """
-        role = message.role.value if hasattr(message.role, "value") else str(message.role)
+        role = (
+            message.role.value if hasattr(message.role, "value") else str(message.role)
+        )
         tool_calls = None
         if message.tool_calls:
             tool_calls = json.dumps(
@@ -325,7 +328,9 @@ class RunStore:
         status: str = ATTEMPT_PENDING,
     ) -> None:
         """Write the intent row *before* running the tool (crash marker)."""
-        payload = args if isinstance(args, str) else json.dumps(args, ensure_ascii=False)
+        payload = (
+            args if isinstance(args, str) else json.dumps(args, ensure_ascii=False)
+        )
         self.conn.execute(
             "INSERT INTO tool_attempts (run_id, tool_call_id, name, args, status, created_at)"
             " VALUES (?,?,?,?,?,?)",
@@ -345,7 +350,9 @@ class RunStore:
     ) -> int:
         """Atomically record a pending attempt plus the wait that blocks it."""
         now = _now()
-        raw_args = args if isinstance(args, str) else json.dumps(args, ensure_ascii=False)
+        raw_args = (
+            args if isinstance(args, str) else json.dumps(args, ensure_ascii=False)
+        )
         with self._tx() as conn:
             conn.execute(
                 "INSERT INTO tool_attempts (run_id, tool_call_id, name, args, status, created_at)"
@@ -355,7 +362,14 @@ class RunStore:
             cur = conn.execute(
                 "INSERT INTO waits (run_id, kind, payload, due_at, status, created_at)"
                 " VALUES (?,?,?,?,?,?)",
-                (run_id, kind, json.dumps(payload, ensure_ascii=False), None, WAIT_PENDING, now),
+                (
+                    run_id,
+                    kind,
+                    json.dumps(payload, ensure_ascii=False),
+                    None,
+                    WAIT_PENDING,
+                    now,
+                ),
             )
             wait_id = int(cur.lastrowid)
         return wait_id
@@ -391,7 +405,9 @@ class RunStore:
     # ----------------------------------------------------------------- waits
 
     def get_wait(self, wait_id: int) -> Optional[sqlite3.Row]:
-        return self.conn.execute("SELECT * FROM waits WHERE id=?", (wait_id,)).fetchone()
+        return self.conn.execute(
+            "SELECT * FROM waits WHERE id=?", (wait_id,)
+        ).fetchone()
 
     def list_waits(self, run_id: str) -> List[sqlite3.Row]:
         return self.conn.execute(
@@ -476,7 +492,9 @@ class RunStore:
             (
                 run_id,
                 type_,
-                json.dumps(payload, ensure_ascii=False) if payload is not None else None,
+                json.dumps(payload, ensure_ascii=False)
+                if payload is not None
+                else None,
                 _now(),
             ),
         )

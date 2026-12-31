@@ -60,9 +60,7 @@ class ScriptedLLM(LLM):
                 type="function",
                 function={
                     "name": c["name"],
-                    "arguments": json.dumps(
-                        c.get("arguments", {}), ensure_ascii=False
-                    ),
+                    "arguments": json.dumps(c.get("arguments", {}), ensure_ascii=False),
                 },
             )
             for c in (calls or [])
