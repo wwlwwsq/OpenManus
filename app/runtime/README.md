@@ -67,6 +67,7 @@ python -m app.runtime.cli     submit / daemon / approve / answer / send / resume
 ## CLI
 
 默认 db：`workspace/runtime/runs.db`（已被 `.gitignore` 忽略），可用 `--db` 改。
+`python -m app.runtime` 是 `python -m app.runtime.cli` 的等价简写，下面统一写全名。
 
 ```bash
 # 建 run（立刻排队，或定时唤醒）
@@ -97,6 +98,19 @@ python -m app.runtime.cli cancel <run_id>
 
 一次典型审批流：`daemon` 跑到 `python_execute` → run 变 `waiting_approval`（daemon 继续睡，不阻塞）→ `waits` 看到 wait → `approve <id> yes` → run 回 `queued` → daemon 下一步接着 act，已完成的工具调用只回放不重跑。
 
+## 离线演示
+
+不配 API key、不联网，用脚本化的假 LLM 和一个只记录代码文本的 `python_execute` 替身，
+把「提交 → 审批等待 → 放行 → 续跑 → 结束 → trace」整条链路走一遍：
+
+```bash
+python -m app.runtime.demo                      # 默认写到 workspace/runtime/demo.db / demo_trace.md
+python -m app.runtime.demo --db /tmp/d.db --out /tmp/trace.md
+```
+
+输出 5 行进度（`[2/5] daemon step 1 -> waiting_approval`、`[4/5] daemon 2 step(s) -> finished` 等）。
+`python -m app.runtime.demo --help` 看参数。
+
 ## 工具审批策略
 
 默认（`app/runtime/policy.py`）：
@@ -125,10 +139,13 @@ $env:PYTHONPATH = 'G:\My_Workspaces\Github_Learning_DW\OpenManus\repo'
 & 'G:\My_Workspaces\Github_Learning_DW\OpenManus\repo\.venv\Scripts\python.exe' -m pytest 'G:\My_Workspaces\Github_Learning_DW\OpenManus\repo\tests\runtime' -q
 ```
 
-全部用 `tests/runtime/fakes.py` 的 fake LLM / fake 工具，不需要 API key，不联网。
-覆盖：单步落盘、next_step_prompt 注入、文本回复结束、max_steps、token 预算、崩溃续跑（子进程 `os._exit(9)`）、
+全部用 `tests/runtime/fakes.py` 的 fake LLM / fake 工具，不需要 API key，不联网（`test_demo.py` 跑的是上面那套离线 demo）。
+共 36 个测试，覆盖：单步落盘、next_step_prompt 注入、文本回复结束、max_steps、token 预算、崩溃续跑（子进程 `os._exit(9)`）、
 pending 不重放、审批放行/拒绝、策略 deny、ask_human 输入等待、定时器到期唤醒、空闲零 LLM 调用、`send` 提前唤醒、
-`resume --retry-pending/--skip-pending`、压缩后 goal 保留/配对有效/继续跑、trace 渲染、CLI。
+`resume --retry-pending/--skip-pending`、压缩后 goal 保留/配对有效/继续跑、trace 渲染、CLI、离线 demo。
+
+CI：`.github/workflows/runtime.yml` 在 Ubuntu × Python 3.12/3.13 上只装 runtime 测试需要的依赖，
+跑同一套测试和 `python -m app.runtime.demo`。
 
 ## 已知限制
 
@@ -141,4 +158,4 @@ pending 不重放、审批放行/拒绝、策略 deny、ask_human 输入等待�
   在 `_initialized=False` 时会调 `initialize_mcp_servers()`，顺带拉起 browser-use 子进程并把它的
   指令写进 memory（`app/agent/manus.py:197-203`）。默认 daemon 因此不带 MCP 工具；需要时给
   `run_daemon()` 传自己的 factory。
-- 没有独立 console script；命令是 `python -m app.runtime.cli`。
+- 没有独立 console script；命令是 `python -m app.runtime.cli`，或等价的 `python -m app.runtime`。
