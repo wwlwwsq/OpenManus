@@ -1,0 +1,14 @@
+# Tool approval policy for the durable runtime (app/runtime/policy.py).
+# Copy to config/runtime.toml to override the built-in defaults.
+#
+# Built-in defaults (used when config/runtime.toml is absent):
+#   ask  = ["python_execute", "str_replace_editor"]   # write a wait, wait for `approve`
+#   deny = []
+#
+# ask_human always becomes an input wait (`answer <wait_id> TEXT`), regardless of this file.
+# If `allow` is present, it turns on whitelist mode: any tool not listed there is denied.
+
+ask = ["python_execute", "str_replace_editor"]
+deny = []
+
+# allow = ["python_execute", "str_replace_editor", "terminate", "ask_human"]
