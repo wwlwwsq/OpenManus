@@ -1,5 +1,7 @@
 # 长时运行 Agent 运行时（OpenManus · dev/long-run）
 
+[![runtime tests](https://github.com/wwlwwsq/OpenManus/actions/workflows/runtime.yml/badge.svg?branch=dev/long-run)](https://github.com/wwlwwsq/OpenManus/actions/workflows/runtime.yml)
+
 给 OpenManus 的 `ToolCallAgent.think()/act()` 外面套一个**单机常驻运行时**：状态存 SQLite，
 daemon 一步一步推进；审批、人工输入、定时唤醒都落盘成 wait；进程被杀可以续跑；上下文长了自动压缩；全程可 `trace`。
 
@@ -144,8 +146,9 @@ $env:PYTHONPATH = 'G:\My_Workspaces\Github_Learning_DW\OpenManus\repo'
 pending 不重放、审批放行/拒绝、策略 deny、ask_human 输入等待、定时器到期唤醒、空闲零 LLM 调用、`send` 提前唤醒、
 `resume --retry-pending/--skip-pending`、压缩后 goal 保留/配对有效/继续跑、trace 渲染、CLI、离线 demo。
 
-CI：`.github/workflows/runtime.yml` 在 Ubuntu × Python 3.12/3.13 上只装 runtime 测试需要的依赖，
-跑同一套测试和 `python -m app.runtime.demo`。
+CI：`.github/workflows/runtime.yml`（[跑一次](https://github.com/wwlwwsq/OpenManus/actions/workflows/runtime.yml)）
+在 Ubuntu × Python 3.12/3.13 上只装 runtime 测试需要的依赖，跑同一套测试和 `python -m app.runtime.demo`。
+仓库原有的 Pre-commit checks（black / isort / autoflake）在每次 push 时也会检查全仓。
 
 ## 已知限制
 
