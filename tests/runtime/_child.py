@@ -19,10 +19,11 @@ for p in (str(REPO_ROOT), str(HERE)):
     if p not in sys.path:
         sys.path.insert(0, p)
 
+from fakes import AppendLogTool, ScriptedLLM, TestAgent, call, tool_reply
+
 from app.runtime import engine
 from app.runtime.store import RunStore
 from app.tool.tool_collection import ToolCollection
-from fakes import AppendLogTool, ScriptedLLM, TestAgent, call, tool_reply
 
 
 async def main() -> int:

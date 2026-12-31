@@ -2,11 +2,12 @@ import asyncio
 import time
 
 import pytest
+from fakes import AppendLogTool, ScriptedLLM, make_factory, tool_reply
+
 from app.runtime import actions
 from app.runtime import store as st
 from app.runtime.daemon import run_daemon
 from app.runtime.store import RunStore
-from fakes import AppendLogTool, ScriptedLLM, make_factory, tool_reply
 
 
 @pytest.fixture()

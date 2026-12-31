@@ -1,8 +1,9 @@
 import pytest
+from fakes import AppendLogTool, ScriptedLLM, call, make_factory, tool_reply
+
 from app.runtime.daemon import run_daemon
 from app.runtime.store import RunStore
 from app.runtime.trace import render_trace
-from fakes import AppendLogTool, ScriptedLLM, call, make_factory, tool_reply
 
 
 @pytest.mark.asyncio

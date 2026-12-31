@@ -4,12 +4,13 @@ import sys
 from pathlib import Path
 
 import pytest
+from fakes import AppendLogTool, ScriptedLLM, call, make_factory, tool_reply
+
 from app.runtime import actions
 from app.runtime import store as st
 from app.runtime.daemon import run_daemon
 from app.runtime.engine import run_step
 from app.runtime.store import RunStore
-from fakes import AppendLogTool, ScriptedLLM, call, make_factory, tool_reply
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]

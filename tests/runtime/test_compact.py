@@ -1,13 +1,14 @@
 import json
 
 import pytest
+from fakes import AppendLogTool, ScriptedLLM, call, make_factory
+
 from app.runtime import store as st
 from app.runtime.compactor import CompactionPolicy, validate_pairs
 from app.runtime.daemon import run_daemon
 from app.runtime.engine import load_context
 from app.runtime.store import RunStore
 from app.schema import Message
-from fakes import AppendLogTool, ScriptedLLM, call, make_factory
 
 
 def _counter_reply():

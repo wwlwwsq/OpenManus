@@ -1,11 +1,12 @@
 import json
 
 import pytest
+from fakes import AppendLogTool, ScriptedLLM, call, make_factory, tool_count, tool_reply
+
 from app.runtime import store as st
 from app.runtime.daemon import run_daemon
 from app.runtime.engine import run_step
 from app.runtime.store import RunStore
-from fakes import AppendLogTool, ScriptedLLM, call, make_factory, tool_count, tool_reply
 
 
 @pytest.fixture()
