@@ -79,6 +79,7 @@ python -m app.runtime.cli submit "5 分钟后开始" --in 300
 
 # 常驻 daemon（空闲时 sleep，不调 LLM；--once 只跑一步；Ctrl+C 退出）
 python -m app.runtime.cli daemon --poll 1.0
+python -m app.runtime.cli daemon --poll 1.0 --mcp    # 额外允许 Manus 连接 MCP server（见下）
 
 # 查看
 python -m app.runtime.cli list
@@ -113,6 +114,22 @@ python -m app.runtime.demo --db /tmp/d.db --out /tmp/trace.md
 输出 5 行进度（`[2/5] daemon step 1 -> waiting_approval`、`[4/5] daemon 2 step(s) -> finished` 等）。
 `python -m app.runtime.demo --help` 看参数。
 
+## MCP 工具
+
+默认不连 MCP：`Manus.think()` 在 `_initialized=False` 时会自动 `initialize_mcp_servers()`，
+把 browser-use 子进程拉起来并把它的指令写进 memory（`app/agent/manus.py:197-203`）。需要 MCP
+工具时给 daemon 加 `--mcp`：
+
+```bash
+python -m app.runtime.cli daemon --poll 1.0 --mcp
+```
+
+开启后 `app/runtime/agents.py` 的 `ManusFactory` 在 daemon 内按 run 缓存 Manus：首次 `think()`
+连 browser-use 和 `config/mcp.json` 里的 server，后续步骤只把 `memory` 换成从 SQLite 重建的新列表，
+不重复连接；run 进入等待（approval / input / paused）、结束、失败时 `run_daemon` 回调 `release`
+断开，daemon 退出时 `aclose` 兜底。代价：等待后恢复或 daemon 重启会重连一次 MCP，server 的
+instructions 可能再写一条 system 消息进 memory。
+
 ## 工具审批策略
 
 默认（`app/runtime/policy.py`）：
@@ -142,9 +159,10 @@ $env:PYTHONPATH = 'G:\My_Workspaces\Github_Learning_DW\OpenManus\repo'
 ```
 
 全部用 `tests/runtime/fakes.py` 的 fake LLM / fake 工具，不需要 API key，不联网（`test_demo.py` 跑的是上面那套离线 demo）。
-共 36 个测试，覆盖：单步落盘、next_step_prompt 注入、文本回复结束、max_steps、token 预算、崩溃续跑（子进程 `os._exit(9)`）、
+共 39 个测试，覆盖：单步落盘、next_step_prompt 注入、文本回复结束、max_steps、token 预算、崩溃续跑（子进程 `os._exit(9)`）、
 pending 不重放、审批放行/拒绝、策略 deny、ask_human 输入等待、定时器到期唤醒、空闲零 LLM 调用、`send` 提前唤醒、
-`resume --retry-pending/--skip-pending`、压缩后 goal 保留/配对有效/继续跑、trace 渲染、CLI、离线 demo。
+`resume --retry-pending/--skip-pending`、压缩后 goal 保留/配对有效/继续跑、trace 渲染、CLI、离线 demo、
+`ManusFactory` 默认禁用 MCP / `--mcp` 缓存-释放、daemon 离开 queued 时释放 agent。
 
 CI：`.github/workflows/runtime.yml`（[跑一次](https://github.com/wwlwwsq/OpenManus/actions/workflows/runtime.yml)）
 在 Ubuntu × Python 3.12/3.13 上只装 runtime 测试需要的依赖，跑同一套测试和 `python -m app.runtime.demo`。
@@ -157,8 +175,6 @@ CI：`.github/workflows/runtime.yml`（[跑一次](https://github.com/wwlwwsq/Op
 - 压缩摘要是确定性文本，不是 LLM 改写。
 - 图像（base64）消息不落盘。
 - `PlanningFlow` 与多智能体不在范围内；只覆盖 `Manus` / `ToolCallAgent` 这一条主路径。
-- 默认 factory（`cli.default_agent_factory`）故意跳过 `Manus` 的 MCP 自动连接：`Manus.think()`
-  在 `_initialized=False` 时会调 `initialize_mcp_servers()`，顺带拉起 browser-use 子进程并把它的
-  指令写进 memory（`app/agent/manus.py:197-203`）。默认 daemon 因此不带 MCP 工具；需要时给
-  `run_daemon()` 传自己的 factory。
+- 默认 daemon（不带 `--mcp`）仍跳过 `Manus` 的 MCP 自动连接，不带 MCP 工具；`--mcp` 下 MCP 只在
+  daemon 进程内按 run 缓存，等待后恢复或重启会重连，instructions 可能重复写进 memory。
 - 没有独立 console script；命令是 `python -m app.runtime.cli`，或等价的 `python -m app.runtime`。

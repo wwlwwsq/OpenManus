@@ -2,7 +2,7 @@
 
     python -m app.runtime.cli --db <path> submit "goal" [--max-steps N] [--token-budget N]
                                            [--at "YYYY-MM-DD HH:MM" | --in SECONDS]
-    python -m app.runtime.cli --db <path> daemon [--poll SECONDS] [--once]
+    python -m app.runtime.cli --db <path> daemon [--poll SECONDS] [--once] [--mcp]
     python -m app.runtime.cli --db <path> list
     python -m app.runtime.cli --db <path> status <run_id>
     python -m app.runtime.cli --db <path> waits [<run_id>]
@@ -28,6 +28,7 @@ from typing import Optional
 
 from app.runtime import actions
 from app.runtime.actions import ActionError
+from app.runtime.agents import ManusFactory
 from app.runtime.compactor import CompactionPolicy
 from app.runtime.daemon import run_daemon
 from app.runtime.policy import load_policy
@@ -39,20 +40,12 @@ DEFAULT_DB = REPO_ROOT / "workspace" / "runtime" / "runs.db"
 
 
 def default_agent_factory(run, memory):
-    """Real Manus, but with MCP auto-connect switched off.
+    """Single Manus without MCP (kept for callers that imported this function).
 
-    Manus.think() lazily calls initialize_mcp_servers() when _initialized is
-    False (app/agent/manus.py:197-203), which would spawn the browser-use MCP
-    subprocess (and write its instructions into memory) on every run. We mark
-    the instance as initialized so think() goes straight to the LLM. Tools from
-    config.mcp_config.servers are therefore not available in the default
-    daemon; pass your own factory to run_daemon() if you want them.
+    The daemon goes through ``ManusFactory``; pass ``--mcp`` to let
+    Manus.think() connect the browser-use / config MCP servers.
     """
-    from app.agent.manus import Manus
-
-    agent = Manus(memory=memory)
-    agent._initialized = True
-    return agent
+    return ManusFactory()(run, memory)
 
 
 def _parse_when(text: str) -> float:
@@ -89,6 +82,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument(
         "--once", action="store_true", help="run at most one step, then exit"
+    )
+    p.add_argument(
+        "--mcp",
+        action="store_true",
+        help="let Manus connect MCP servers (browser-use + config/mcp.json)",
     )
 
     sub.add_parser("list", help="list runs")
@@ -134,17 +132,23 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _cmd_daemon(args, store: RunStore) -> int:
-    try:
-        asyncio.run(
-            run_daemon(
+    async def _run() -> int:
+        factory = ManusFactory(enable_mcp=args.mcp)
+        try:
+            return await run_daemon(
                 store,
-                default_agent_factory,
+                factory,
                 poll_interval=args.poll,
                 max_steps=1 if args.once else None,
                 policy=load_policy(),
                 compaction=CompactionPolicy(),
+                release_agent=factory.release,
             )
-        )
+        finally:
+            await factory.aclose()
+
+    try:
+        asyncio.run(_run())
     except KeyboardInterrupt:
         print("daemon stopped")
     return 0

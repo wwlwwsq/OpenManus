@@ -7,13 +7,13 @@ or less if the next timer is due sooner - idle means no LLM calls at all.
 from __future__ import annotations
 
 import asyncio
-from typing import Any, Callable, Optional
+from typing import Any, Awaitable, Callable, Optional
 
 from app.logger import logger
 from app.runtime.compactor import CompactionPolicy
 from app.runtime.engine import run_step
 from app.runtime.policy import Policy
-from app.runtime.store import FAILED, RunStore
+from app.runtime.store import FAILED, QUEUED, RunStore
 
 
 async def run_daemon(
@@ -24,6 +24,7 @@ async def run_daemon(
     max_steps: Optional[int] = None,
     policy: Optional[Policy] = None,
     compaction: Optional[CompactionPolicy] = None,
+    release_agent: Optional[Callable[[str], Awaitable[None]]] = None,
 ) -> int:
     """Recover stale runs, then drain queued runs step by step.
 
@@ -31,6 +32,10 @@ async def run_daemon(
     claimable, before any timer is due) and returns how many steps were executed - used
     by tests and ``daemon --once``. Without it, runs until cancelled; sleeps between
     checks and wakes early for a due timer.
+
+    ``release_agent(run_id)`` is awaited whenever a step leaves the run in any state
+    other than ``queued`` (parked on a wait, finished, failed), so factories that cache
+    per-run resources such as MCP connections can drop them.
     """
     policy = policy if policy is not None else Policy()
     compaction = compaction if compaction is not None else CompactionPolicy()
@@ -62,5 +67,10 @@ async def run_daemon(
             store.set_phase(run_id, None)
             status = FAILED
         executed += 1
+        if release_agent is not None and status != QUEUED:
+            try:
+                await release_agent(run_id)
+            except Exception as exc:
+                logger.warning(f"[runtime] release {run_id} failed: {exc!r}")
         logger.info(f"[runtime] run {run_id} -> {status}")
     return executed
